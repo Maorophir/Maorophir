@@ -1,0 +1,24 @@
+name: Draw profile images
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/render.yml", "tools/**"]
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install numpy fonttools brotli
+          base=https://cdn.jsdelivr.net/npm/@fontsource
+          curl -fsSL -o /tmp/mono.woff2 $base/jetbrains-mono@6.0.1/files/jetbrains-mono-latin-700-normal.woff2
+          curl -fsSL -o /tmp/heebo.woff2 $base/heebo@6.0.0/files/heebo-hebrew-800-normal.woff2
+          mkdir -p assets/projects
+          python tools/banner.py /tmp/mono.woff2
+          python tools/thumbs.py /tmp/mono.woff2 /tmp/heebo.woff2
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet || (git commit -m "Draw profile images" && git push)
